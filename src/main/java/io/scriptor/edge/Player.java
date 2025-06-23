@@ -46,6 +46,7 @@ public class Player extends Cycle {
     private float value, flipValue, endValue;
     private float dx, dy, dz;
     private boolean grounded;
+    private float vy;
 
     public Player(final @NotNull Engine engine, final @Nullable Cycle parent) {
         super(engine, parent);
@@ -71,16 +72,20 @@ public class Player extends Cycle {
             final var y = transform.getTranslation().y();
             final var z = transform.getTranslation().z();
             transform.setTranslation(x, Math.floor(y), z);
+            vy = 0.0f;
         }
 
         grounded = !falling;
 
         if (falling) {
-            final var d = getEngine().getDeltaTime() * 9.81f;
-            transform.translate(0.0f, -d, 0.0f);
+            final var dt = getEngine().getDeltaTime();
+            final var dy = dt * vy;
+            vy += dt * 9.81f;
+
+            transform.translate(0.0f, -dy, 0.0f);
 
             if (transform.getTranslation().y() < -10.0f)
-                transform.setTranslation(world.getSpawn());
+                kill();
 
             return;
         }
@@ -204,6 +209,11 @@ public class Player extends Cycle {
         cameraTransform.setTranslation(cameraCenter.xyz(new Vector3f()));
     }
 
+    private void kill() {
+        transform.setTranslation(world.getSpawn());
+        vy = 0.0f;
+    }
+
     private void move(final float force, final boolean invert) {
         final var dv = getEngine().getDeltaTime() * force * 2.0f;
         if (invert) {
@@ -225,15 +235,13 @@ public class Player extends Cycle {
     }
 
     private boolean isFalling() {
-        final var fy = transform.getTranslation().y();
+        final var ix = (int) transform.getTranslation().x();
+        final var iy = (int) transform.getTranslation().y();
+        final var iz = (int) transform.getTranslation().z();
 
-        final var ix = Math.round(transform.getTranslation().x());
-        final var iy = Math.round(transform.getTranslation().y());
-        final var iz = Math.round(transform.getTranslation().z());
+        final var d = Math.abs(iy - transform.getTranslation().y());
 
-        final var dy = Math.abs(fy - iy);
-
-        if (dy > 1e-1f)
+        if (d > vy * getEngine().getDeltaTime())
             return true;
 
         return world.isAir(ix, iy - 1, iz);
