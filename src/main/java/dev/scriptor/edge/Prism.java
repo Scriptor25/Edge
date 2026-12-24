@@ -19,17 +19,28 @@ public class Prism extends Cycle {
     private final @NotNull Vector3fc position;
 
     private Transform transform;
+    private Model model;
 
     public Prism(final @NotNull Engine engine, final @Nullable Cycle parent, final @NotNull Vector3i position) {
         super(engine, parent);
         this.position = new Vector3f(position);
     }
 
+    public boolean isAlive() {
+        return model.isVisible();
+    }
+
+    public @NotNull Prism setAlive(final boolean alive) {
+        model.setVisible(alive);
+        return this;
+    }
+
     @Override
     protected void onStart() {
         transform = addComponent(Transform.class).setScale(0.4f);
+        model = addComponent(Model.class, RAINBOW_PRISM, CUBE);
 
-        addComponent(Model.class, RAINBOW_PRISM, CUBE)
+        model
                 .getMaterial()
                 .ok(material -> material
                         .uniform(SPEED, Uniform1f.class)

@@ -47,6 +47,7 @@ public class Player extends Cycle {
     private float dx, dy, dz;
     private boolean grounded;
     private float vy;
+    private float speed = 2.0f;
 
     public Player(final @NotNull Engine engine, final @Nullable Cycle parent) {
         super(engine, parent);
@@ -65,6 +66,31 @@ public class Player extends Cycle {
     @Override
     protected void onUpdate() {
 
+        final var dt = getEngine().getDeltaTime();
+
+        final var cubeBox = cube.getBox();
+        final var cubeCenter = cubeBox.getCenter();
+        final var cubeInnerRadius = cubeBox.getInnerRadius();
+
+        world
+                .getPrisms()
+                .filter(prism -> {
+                    final var prismBox = prism.getBox();
+                    final var prismCenter = prismBox.getCenter();
+                    final var prismInnerRadius = prismBox.getInnerRadius();
+
+                    final var distance = prismCenter.distance(cubeCenter);
+                    final var maxDistance = prismInnerRadius + cubeInnerRadius;
+
+                    return prism.isAlive() && distance < maxDistance;
+                })
+                .forEach(prism -> {
+                    prism.setAlive(false);
+                    setSpeed(2.0f);
+                });
+
+        setSpeed(Math.max(1.0f, this.speed - dt * 0.1f));
+
         final var falling = isFalling();
 
         if (!grounded && !falling) {
@@ -78,7 +104,6 @@ public class Player extends Cycle {
         grounded = !falling;
 
         if (falling) {
-            final var dt = getEngine().getDeltaTime();
             final var dy = dt * vy;
             vy += dt * 9.81f;
 
@@ -212,10 +237,15 @@ public class Player extends Cycle {
     private void kill() {
         transform.setTranslation(world.getSpawn());
         vy = 0.0f;
+        speed = 2.0f;
+
+        world
+                .getPrisms()
+                .forEach(prism -> prism.setAlive(true));
     }
 
     private void move(final float force, final boolean invert) {
-        final var dv = getEngine().getDeltaTime() * force * 2.0f;
+        final var dv = getEngine().getDeltaTime() * force * 2.0f * speed;
         if (invert) {
             value -= dv;
             if (value < 1e-5f) {
@@ -287,5 +317,10 @@ public class Player extends Cycle {
             return miAirI ? EdgeType.LEDGE_UP : null;
 
         return EdgeType.HANG;
+    }
+
+    private void setSpeed(final float speed) {
+        this.speed = speed;
+        this.cube.setSpeed(speed * 10.0f);
     }
 }

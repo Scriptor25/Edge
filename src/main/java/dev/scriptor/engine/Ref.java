@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class Ref<T extends IDestructible> implements IDestructible {
 
@@ -63,6 +64,13 @@ public class Ref<T extends IDestructible> implements IDestructible {
     public void ok(final @NotNull Consumer<T> observer) {
         if (this.ok)
             observer.accept(this.t);
+    }
+
+    public <R> R map(final @NotNull Function<T, R> mapper, final R fallback) {
+        if (this.ok)
+            return mapper.apply(this.t);
+        else
+            return fallback;
     }
 
     public void use() {

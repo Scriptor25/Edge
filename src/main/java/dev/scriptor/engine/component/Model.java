@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 
 public class Model extends Component {
 
+    private boolean visible = true;
     private final @NotNull Ref<Material> material;
     private final @NotNull Ref<Mesh> @NotNull [] meshes;
 
@@ -48,6 +49,15 @@ public class Model extends Component {
 
     public Model(final @NotNull Cycle cycle, final @NotNull String materialId, final @NotNull String meshId) {
         this(cycle, Material.get(materialId), Mesh.get(meshId));
+    }
+
+    public boolean isVisible() {
+        return visible;
+    }
+
+    public @NotNull Model setVisible(final boolean visible) {
+        this.visible = visible;
+        return this;
     }
 
     public @NotNull Ref<Material> getMaterial() {

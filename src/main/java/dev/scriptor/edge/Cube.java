@@ -12,8 +12,28 @@ import static dev.scriptor.edge.Constant.*;
 
 public class Cube extends Cycle {
 
+    private float speed = 10.0f;
+
     public Cube(final @NotNull Engine engine, final @Nullable Cycle parent) {
         super(engine, parent);
+    }
+
+    public float getSpeed() {
+        return speed;
+    }
+
+    public @NotNull Cube setSpeed(final float speed) {
+        if (this.speed != speed) {
+            this.speed = speed;
+
+            getComponent(Model.class)
+                    .getMaterial()
+                    .ok(material -> material
+                            .uniform(SPEED, IUniform.Uniform1f.class)
+                            .set(speed));
+        }
+
+        return this;
     }
 
     @Override
@@ -24,6 +44,6 @@ public class Cube extends Cycle {
                 .getMaterial()
                 .ok(material -> material
                         .uniform(SPEED, IUniform.Uniform1f.class)
-                        .set(10.0f));
+                        .set(speed));
     }
 }

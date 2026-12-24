@@ -1,8 +1,12 @@
 package dev.scriptor.engine;
 
 import dev.scriptor.engine.component.Component;
+import dev.scriptor.engine.component.Model;
+import dev.scriptor.engine.component.Transform;
+import dev.scriptor.engine.data.Mesh;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -103,6 +107,36 @@ public abstract class Cycle implements IDestructible {
         if (!components.containsKey(type))
             return Stream.empty();
         return (Stream<T>) components.get(type).stream();
+    }
+
+    public @NotNull Box getBox() {
+        final var transform = getComponent(Transform.class);
+        final var translation = transform.getMatrix().getTranslation(new Vector3f());
+
+        final var bounds = stream(Model.class)
+                .flatMap(model -> model.stream().map(ref -> ref.map(Mesh::getBox, Box.EMPTY)))
+                .toList();
+
+        final var min = new Vector3f(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY);
+        final var max = new Vector3f(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY);
+
+        for (final var box : bounds) {
+            final var tmin = box.min().add(translation, new Vector3f());
+            final var tmax = box.max().add(translation, new Vector3f());
+
+            min.set(
+                    Math.min(min.x(), tmin.x()),
+                    Math.min(min.y(), tmin.y()),
+                    Math.min(min.z(), tmin.z())
+            );
+            max.set(
+                    Math.max(max.x(), tmax.x()),
+                    Math.max(max.y(), tmax.y()),
+                    Math.max(max.z(), tmax.z())
+            );
+        }
+
+        return new Box(min, max);
     }
 
     public void start() {

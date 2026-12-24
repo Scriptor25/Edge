@@ -9,6 +9,7 @@ import dev.scriptor.engine.data.ShaderInfo;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.InputStream;
+import java.util.ArrayList;
 
 import static dev.scriptor.engine.data.Resources.open;
 import static org.lwjgl.opengl.GL20.*;
@@ -31,7 +32,7 @@ public class GLProgram implements IDestructible {
         }).or("");
     }
 
-    private static void addShader(final int program, final int shaderType, final @NotNull String source) {
+    private static int addShader(final int program, final int shaderType, final @NotNull String source) {
         final var shader = glCreateShader(shaderType);
         glShaderSource(shader, source);
         glCompileShader(shader);
@@ -42,11 +43,11 @@ public class GLProgram implements IDestructible {
             final var message = glGetShaderInfoLog(shader);
             System.err.println(message);
             glDeleteShader(shader);
-            return;
+            return 0;
         }
 
         glAttachShader(program, shader);
-        glDeleteShader(shader);
+        return shader;
     }
 
     private final int handle;
@@ -54,8 +55,9 @@ public class GLProgram implements IDestructible {
     private GLProgram(final @NotNull ShaderInfo @NotNull ... shaders) {
         handle = glCreateProgram();
 
+        final var shaderObjects = new ArrayList<Integer>();
         for (final var shader : shaders)
-            addShader(handle, shader.type(), readSource(shader.path()));
+            shaderObjects.add(addShader(handle, shader.type(), readSource(shader.path())));
 
         final var pStatus = new int[1];
 
@@ -76,6 +78,10 @@ public class GLProgram implements IDestructible {
             final var message = glGetProgramInfoLog(handle);
             System.err.println(message);
             glDeleteProgram(handle);
+        }
+
+        for (final var shaderObject : shaderObjects) {
+            glDeleteShader(shaderObject);
         }
     }
 

@@ -16,6 +16,7 @@ import org.joml.Vector3ic;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import static dev.scriptor.edge.Constant.*;
 import static dev.scriptor.engine.data.Resources.open;
@@ -41,6 +42,14 @@ public class World extends Cycle {
 
     public @NotNull Vector3fc getSpawn() {
         return new Vector3f(Objects.requireNonNull(level).getSpawn());
+    }
+
+    public @NotNull Stream<Prism> getPrisms() {
+        return prisms.stream();
+    }
+
+    public boolean isAir(final int x, final int y, final int z) {
+        return Objects.requireNonNull(level).isAir(x, y, z);
     }
 
     @Override
@@ -91,7 +100,12 @@ public class World extends Cycle {
                         .set(10.0f));
     }
 
-    public boolean isAir(int x, int y, int z) {
-        return Objects.requireNonNull(level).isAir(x, y, z);
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+
+        for (final var prism : prisms)
+            prism.destroy();
+        prisms.clear();
     }
 }

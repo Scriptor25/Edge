@@ -6,6 +6,7 @@ import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.glfw.GLFWGamepadState;
 import org.lwjgl.system.NativeResource;
 
+import java.util.Locale;
 import java.util.Optional;
 
 import static org.lwjgl.glfw.Callbacks.glfwFreeCallbacks;
@@ -18,12 +19,29 @@ public class Window implements IDestructible {
 
     public Window(final @NotNull Engine engine, final @NotNull String title, final int width, final int height) {
         GLFWErrorCallback.createPrint(System.err).set();
+
+        final var os = System.getProperty("os.name", "unknown").toLowerCase(Locale.ROOT);
+        if (os.startsWith("linux")) {
+            glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+        } else if (os.startsWith("win")) {
+            glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_WIN32);
+        } else if (os.startsWith("mac")) {
+            glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_COCOA);
+        } else {
+            glfwInitHint(GLFW_PLATFORM, GLFW_ANY_PLATFORM);
+        }
+
         if (!glfwInit())
             throw new IllegalStateException();
 
         glfwDefaultWindowHints();
         glfwWindowHint(GLFW_SAMPLES, 4);
         glfwWindowHint(GLFW_CONTEXT_DEBUG, GLFW_TRUE);
+        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+        glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
+
         handle = glfwCreateWindow(width, height, title, NULL, NULL);
         if (handle == NULL)
             throw new IllegalStateException();

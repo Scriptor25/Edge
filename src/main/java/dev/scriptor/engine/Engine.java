@@ -6,7 +6,7 @@ import dev.scriptor.engine.component.Transform;
 import dev.scriptor.engine.data.IUniform.Uniform1f;
 import dev.scriptor.engine.data.IUniform.Uniform3f;
 import dev.scriptor.engine.data.IUniform.UniformMatrix4f;
-import dev.scriptor.engine.data.Vertex;
+import dev.scriptor.engine.data.Mesh;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -20,7 +20,6 @@ import static dev.scriptor.edge.Constant.*;
 import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL13.GL_MULTISAMPLE;
-import static org.lwjgl.opengl.GL20.*;
 import static org.lwjgl.opengl.GL43.*;
 import static org.lwjgl.system.MemoryUtil.NULL;
 
@@ -498,12 +497,14 @@ public class Engine implements IDestructible {
         final var proj = cameraCamera.getMatrix();
 
         cycles.forEach((id, cycle) -> cycle.stream(Model.class).forEach(model -> {
+            if (!model.isVisible())
+                return;
+
             final var transform = cycle.hasComponent(Transform.class)
                     ? cycle.getComponent(Transform.class).getMatrix()
                     : new Matrix4f();
 
             model.getMaterial().ok(material -> {
-
                 material.uniform(VIEW, UniformMatrix4f.class).set(false, view);
                 material.uniform(PROJECTION, UniformMatrix4f.class).set(false, proj);
                 material.uniform(TRANSFORM, UniformMatrix4f.class).set(false, transform);
@@ -512,33 +513,11 @@ public class Engine implements IDestructible {
 
                 material.bind();
 
-                model.stream().filter(Ref::ok).map(Ref::get).forEach(mesh -> {
-                    mesh.bind();
-
-                    glEnableVertexAttribArray(0);
-                    glEnableVertexAttribArray(1);
-                    glEnableVertexAttribArray(2);
-                    glEnableVertexAttribArray(3);
-
-                    var offset = NULL;
-                    glVertexAttribPointer(0, 3, GL_FLOAT, false, Vertex.BYTES, offset);
-                    offset += Float.BYTES * 3L;
-                    glVertexAttribPointer(1, 2, GL_FLOAT, false, Vertex.BYTES, offset);
-                    offset += Float.BYTES * 2L;
-                    glVertexAttribPointer(2, 3, GL_FLOAT, false, Vertex.BYTES, offset);
-                    offset += Float.BYTES * 3L;
-                    glVertexAttribPointer(3, 4, GL_FLOAT, false, Vertex.BYTES, offset);
-                    offset += Float.BYTES * 4L;
-
-                    glDrawElements(GL_TRIANGLES, mesh.count(), GL_UNSIGNED_INT, NULL);
-
-                    glDisableVertexAttribArray(0);
-                    glDisableVertexAttribArray(1);
-                    glDisableVertexAttribArray(2);
-                    glDisableVertexAttribArray(3);
-
-                    mesh.unbind();
-                });
+                model
+                        .stream()
+                        .filter(Ref::ok)
+                        .map(Ref::get)
+                        .forEach(Mesh::draw);
 
                 material.unbind();
             });
